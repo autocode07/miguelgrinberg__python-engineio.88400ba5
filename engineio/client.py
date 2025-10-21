@@ -118,16 +118,8 @@ class Client(object):
                 eio.send('response')
             eio.on('message', message_handler)
         """
-        if event not in self.event_names:
-            raise ValueError('Invalid event')
-
-        def set_handler(handler):
-            self.handlers[event] = handler
-            return handler
-
-        if handler is None:
-            return set_handler
-        set_handler(handler)
+        """TODO: Implement this function"""
+        pass
 
     def connect(self, url, headers={}, transports=None,
                 engineio_path='engine.io'):

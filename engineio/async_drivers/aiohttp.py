@@ -23,53 +23,8 @@ def translate_request(request):
     """This function takes the arguments passed to the request handler and
     uses them to generate a WSGI compatible environ dictionary.
     """
-    message = request._message
-    payload = request._payload
-
-    uri_parts = urlsplit(message.path)
-    environ = {
-        'wsgi.input': payload,
-        'wsgi.errors': sys.stderr,
-        'wsgi.version': (1, 0),
-        'wsgi.async': True,
-        'wsgi.multithread': False,
-        'wsgi.multiprocess': False,
-        'wsgi.run_once': False,
-        'SERVER_SOFTWARE': 'aiohttp',
-        'REQUEST_METHOD': message.method,
-        'QUERY_STRING': uri_parts.query or '',
-        'RAW_URI': message.path,
-        'SERVER_PROTOCOL': 'HTTP/%s.%s' % message.version,
-        'REMOTE_ADDR': '127.0.0.1',
-        'REMOTE_PORT': '0',
-        'SERVER_NAME': 'aiohttp',
-        'SERVER_PORT': '0',
-        'aiohttp.request': request
-    }
-
-    for hdr_name, hdr_value in message.headers.items():
-        hdr_name = hdr_name.upper()
-        if hdr_name == 'CONTENT-TYPE':
-            environ['CONTENT_TYPE'] = hdr_value
-            continue
-        elif hdr_name == 'CONTENT-LENGTH':
-            environ['CONTENT_LENGTH'] = hdr_value
-            continue
-
-        key = 'HTTP_%s' % hdr_name.replace('-', '_')
-        if key in environ:
-            hdr_value = '%s,%s' % (environ[key], hdr_value)
-
-        environ[key] = hdr_value
-
-    environ['wsgi.url_scheme'] = environ.get('HTTP_X_FORWARDED_PROTO', 'http')
-
-    path_info = uri_parts.path
-
-    environ['PATH_INFO'] = path_info
-    environ['SCRIPT_NAME'] = ''
-
-    return environ
+    """TODO: Implement this function"""
+    pass
 
 
 def make_response(status, headers, payload, environ):

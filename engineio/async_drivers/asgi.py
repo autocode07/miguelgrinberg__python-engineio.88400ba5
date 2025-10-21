@@ -93,9 +93,11 @@ class ASGIApp:
 
 
 async def translate_request(scope, receive, send):
-    class AwaitablePayload(object):  # pragma: no cover
+    class AwaitablePayload(object):
+
         def __init__(self, payload):
-            self.payload = payload or b''
+            """TODO: Implement this function"""
+            pass
 
         async def read(self, length=None):
             if length is None:

@@ -558,28 +558,8 @@ class Server(object):
 
     def _cors_headers(self, environ):
         """Return the cross-origin-resource-sharing headers."""
-        if isinstance(self.cors_allowed_origins, six.string_types):
-            if self.cors_allowed_origins == '*':
-                allowed_origins = None
-            else:
-                allowed_origins = [self.cors_allowed_origins]
-        else:
-            allowed_origins = self.cors_allowed_origins
-        if allowed_origins is not None and \
-                environ.get('HTTP_ORIGIN', '') not in allowed_origins:
-            return []
-        if 'HTTP_ORIGIN' in environ:
-            headers = [('Access-Control-Allow-Origin', environ['HTTP_ORIGIN'])]
-        else:
-            headers = [('Access-Control-Allow-Origin', '*')]
-        if environ['REQUEST_METHOD'] == 'OPTIONS':
-            headers += [('Access-Control-Allow-Methods', 'OPTIONS, GET, POST')]
-        if 'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' in environ:
-            headers += [('Access-Control-Allow-Headers',
-                         environ['HTTP_ACCESS_CONTROL_REQUEST_HEADERS'])]
-        if self.cors_credentials:
-            headers += [('Access-Control-Allow-Credentials', 'true')]
-        return headers
+        """TODO: Implement this function"""
+        pass
 
     def _gzip(self, response):
         """Apply gzip compression to a response."""

@@ -14,20 +14,10 @@ class Packet(object):
 
     json = _json
 
-    def __init__(self, packet_type=NOOP, data=None, binary=None,
-                 encoded_packet=None):
-        self.packet_type = packet_type
-        self.data = data
-        if binary is not None:
-            self.binary = binary
-        elif isinstance(data, six.text_type):
-            self.binary = False
-        elif isinstance(data, binary_types):
-            self.binary = True
-        else:
-            self.binary = False
-        if encoded_packet:
-            self.decode(encoded_packet)
+    def __init__(self, packet_type=NOOP, data=None, binary=None, encoded_packet
+        =None):
+        """TODO: Implement this function"""
+        pass
 
     def encode(self, b64=False, always_bytes=True):
         """Encode the packet for transmission."""

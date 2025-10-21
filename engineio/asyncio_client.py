@@ -31,11 +31,13 @@ class AsyncClient(client.Client):
                  functions that are compatible with the standard library
                  versions.
     """
-    def is_asyncio_based(self):
-        return True
 
-    async def connect(self, url, headers={}, transports=None,
-                      engineio_path='engine.io'):
+    def is_asyncio_based(self):
+        """TODO: Implement this function"""
+        pass
+
+    async def connect(self, url, headers={}, transports=None, engineio_path
+        ='engine.io'):
         """Connect to an Engine.IO server.
 
         :param url: The URL of the Engine.IO server. It can include custom
@@ -63,14 +65,14 @@ class AsyncClient(client.Client):
         if transports is not None:
             if isinstance(transports, six.text_type):
                 transports = [transports]
-            transports = [transport for transport in transports
-                          if transport in valid_transports]
+            transports = [transport for transport in transports if 
+                transport in valid_transports]
             if not transports:
                 raise ValueError('No valid transports provided')
         self.transports = transports or valid_transports
         self.queue = self.create_queue()
-        return await getattr(self, '_connect_' + self.transports[0])(
-            url, headers, engineio_path)
+        return await getattr(self, '_connect_' + self.transports[0])(url,
+            headers, engineio_path)
 
     async def wait(self):
         """Wait until the connection with the server ends.
@@ -97,7 +99,7 @@ class AsyncClient(client.Client):
         Note: this method is a coroutine.
         """
         await self._send_packet(packet.Packet(packet.MESSAGE, data=data,
-                                              binary=binary))
+            binary=binary))
 
     async def disconnect(self, abort=False):
         """Disconnect from the server.
@@ -119,7 +121,7 @@ class AsyncClient(client.Client):
             self.state = 'disconnected'
             try:
                 client.connected_clients.remove(self)
-            except ValueError:  # pragma: no cover
+            except ValueError:
                 pass
         self._reset()
 
@@ -139,7 +141,8 @@ class AsyncClient(client.Client):
 
         Note: this method is a coroutine.
         """
-        return asyncio.ensure_future(target(*args, **kwargs))
+        """TODO: Implement this function"""
+        pass
 
     async def sleep(self, seconds=0):
         """Sleep for the requested amount of time.
@@ -150,37 +153,36 @@ class AsyncClient(client.Client):
 
     def create_queue(self):
         """Create a queue object."""
-        q = asyncio.Queue()
-        q.Empty = asyncio.QueueEmpty
-        return q
+        """TODO: Implement this function"""
+        pass
 
     def create_event(self):
         """Create an event object."""
-        return asyncio.Event()
+        """TODO: Implement this function"""
+        pass
 
     def _reset(self):
-        if self.http:  # pragma: no cover
-            asyncio.ensure_future(self.http.close())
-        super()._reset()
+        """TODO: Implement this function"""
+        pass
 
     async def _connect_polling(self, url, headers, engineio_path):
         """Establish a long-polling connection to the Engine.IO server."""
-        if aiohttp is None:  # pragma: no cover
-            self.logger.error('aiohttp not installed -- cannot make HTTP '
-                              'requests!')
+        if aiohttp is None:
+            self.logger.error(
+                'aiohttp not installed -- cannot make HTTP requests!')
             return
         self.base_url = self._get_engineio_url(url, engineio_path, 'polling')
         self.logger.info('Attempting polling connection to ' + self.base_url)
-        r = await self._send_request(
-            'GET', self.base_url + self._get_url_timestamp(), headers=headers)
+        r = await self._send_request('GET', self.base_url + self.
+            _get_url_timestamp(), headers=headers)
         if r is None:
             self._reset()
-            raise exceptions.ConnectionError(
-                'Connection refused by the server')
+            raise exceptions.ConnectionError('Connection refused by the server'
+                )
         if r.status != 200:
             raise exceptions.ConnectionError(
-                'Unexpected status code {} in server response'.format(
-                    r.status))
+                'Unexpected status code {} in server response'.format(r.status)
+                )
         try:
             p = payload.Payload(encoded_payload=await r.read())
         except ValueError:
@@ -190,66 +192,54 @@ class AsyncClient(client.Client):
         if open_packet.packet_type != packet.OPEN:
             raise exceptions.ConnectionError(
                 'OPEN packet not returned by server')
-        self.logger.info(
-            'Polling connection accepted with ' + str(open_packet.data))
+        self.logger.info('Polling connection accepted with ' + str(
+            open_packet.data))
         self.sid = open_packet.data['sid']
         self.upgrades = open_packet.data['upgrades']
         self.ping_interval = open_packet.data['pingInterval'] / 1000.0
         self.ping_timeout = open_packet.data['pingTimeout'] / 1000.0
         self.current_transport = 'polling'
         self.base_url += '&sid=' + self.sid
-
         self.state = 'connected'
         client.connected_clients.append(self)
         await self._trigger_event('connect', run_async=False)
-
         for pkt in p.packets[1:]:
             await self._receive_packet(pkt)
-
         if 'websocket' in self.upgrades and 'websocket' in self.transports:
-            # attempt to upgrade to websocket
             if await self._connect_websocket(url, headers, engineio_path):
-                # upgrade to websocket succeeded, we're done here
                 return
-
         self.ping_loop_task = self.start_background_task(self._ping_loop)
         self.write_loop_task = self.start_background_task(self._write_loop)
-        self.read_loop_task = self.start_background_task(
-            self._read_loop_polling)
+        self.read_loop_task = self.start_background_task(self.
+            _read_loop_polling)
 
     async def _connect_websocket(self, url, headers, engineio_path):
         """Establish or upgrade to a WebSocket connection with the server."""
-        if websockets is None:  # pragma: no cover
+        if websockets is None:
             self.logger.error('websockets package not installed')
             return False
-        websocket_url = self._get_engineio_url(url, engineio_path,
-                                               'websocket')
+        websocket_url = self._get_engineio_url(url, engineio_path, 'websocket')
         if self.sid:
-            self.logger.info(
-                'Attempting WebSocket upgrade to ' + websocket_url)
+            self.logger.info('Attempting WebSocket upgrade to ' + websocket_url
+                )
             upgrade = True
             websocket_url += '&sid=' + self.sid
         else:
             upgrade = False
             self.base_url = websocket_url
-            self.logger.info(
-                'Attempting WebSocket connection to ' + websocket_url)
-
-        # get the cookies from the long-polling connection so that they can
-        # also be sent the the WebSocket route
+            self.logger.info('Attempting WebSocket connection to ' +
+                websocket_url)
         cookies = None
         if self.http:
-            cookies = '; '.join(["{}={}".format(cookie.key, cookie.value)
-                                 for cookie in self.http._cookie_jar])
+            cookies = '; '.join(['{}={}'.format(cookie.key, cookie.value) for
+                cookie in self.http._cookie_jar])
             headers = headers.copy()
             headers['Cookie'] = cookies
-
         try:
-            ws = await websockets.connect(
-                websocket_url + self._get_url_timestamp(),
-                extra_headers=headers)
-        except (websockets.exceptions.InvalidURI,
-                websockets.exceptions.InvalidHandshake):
+            ws = await websockets.connect(websocket_url + self.
+                _get_url_timestamp(), extra_headers=headers)
+        except (websockets.exceptions.InvalidURI, websockets.exceptions.
+            InvalidHandshake):
             if upgrade:
                 self.logger.warning(
                     'WebSocket upgrade failed: connection error')
@@ -257,74 +247,70 @@ class AsyncClient(client.Client):
             else:
                 raise exceptions.ConnectionError('Connection error')
         if upgrade:
-            p = packet.Packet(packet.PING, data='probe').encode(
-                always_bytes=False)
+            p = packet.Packet(packet.PING, data='probe').encode(always_bytes
+                =False)
             try:
                 await ws.send(p)
-            except Exception as e:  # pragma: no cover
+            except Exception as e:
                 self.logger.warning(
                     'WebSocket upgrade failed: unexpected send exception: %s',
                     str(e))
                 return False
             try:
                 p = await ws.recv()
-            except Exception as e:  # pragma: no cover
+            except Exception as e:
                 self.logger.warning(
                     'WebSocket upgrade failed: unexpected recv exception: %s',
                     str(e))
                 return False
             pkt = packet.Packet(encoded_packet=p)
             if pkt.packet_type != packet.PONG or pkt.data != 'probe':
-                self.logger.warning(
-                    'WebSocket upgrade failed: no PONG packet')
+                self.logger.warning('WebSocket upgrade failed: no PONG packet')
                 return False
             p = packet.Packet(packet.UPGRADE).encode(always_bytes=False)
             try:
                 await ws.send(p)
-            except Exception as e:  # pragma: no cover
+            except Exception as e:
                 self.logger.warning(
                     'WebSocket upgrade failed: unexpected send exception: %s',
                     str(e))
                 return False
             self.current_transport = 'websocket'
-            if self.http:  # pragma: no cover
+            if self.http:
                 await self.http.close()
             self.logger.info('WebSocket upgrade was successful')
         else:
             try:
                 p = await ws.recv()
-            except Exception as e:  # pragma: no cover
+            except Exception as e:
                 raise exceptions.ConnectionError(
                     'Unexpected recv exception: ' + str(e))
             open_packet = packet.Packet(encoded_packet=p)
             if open_packet.packet_type != packet.OPEN:
                 raise exceptions.ConnectionError('no OPEN packet')
-            self.logger.info(
-                'WebSocket connection accepted with ' + str(open_packet.data))
+            self.logger.info('WebSocket connection accepted with ' + str(
+                open_packet.data))
             self.sid = open_packet.data['sid']
             self.upgrades = open_packet.data['upgrades']
             self.ping_interval = open_packet.data['pingInterval'] / 1000.0
             self.ping_timeout = open_packet.data['pingTimeout'] / 1000.0
             self.current_transport = 'websocket'
-
             self.state = 'connected'
             client.connected_clients.append(self)
             await self._trigger_event('connect', run_async=False)
-
         self.ws = ws
         self.ping_loop_task = self.start_background_task(self._ping_loop)
         self.write_loop_task = self.start_background_task(self._write_loop)
-        self.read_loop_task = self.start_background_task(
-            self._read_loop_websocket)
+        self.read_loop_task = self.start_background_task(self.
+            _read_loop_websocket)
         return True
 
     async def _receive_packet(self, pkt):
         """Handle incoming packets from the server."""
-        packet_name = packet.packet_names[pkt.packet_type] \
-            if pkt.packet_type < len(packet.packet_names) else 'UNKNOWN'
-        self.logger.info(
-            'Received packet %s data %s', packet_name,
-            pkt.data if not isinstance(pkt.data, bytes) else '<binary>')
+        packet_name = packet.packet_names[pkt.packet_type
+            ] if pkt.packet_type < len(packet.packet_names) else 'UNKNOWN'
+        self.logger.info('Received packet %s data %s', packet_name, pkt.
+            data if not isinstance(pkt.data, bytes) else '<binary>')
         if pkt.packet_type == packet.MESSAGE:
             await self._trigger_event('message', pkt.data, run_async=True)
         elif pkt.packet_type == packet.PONG:
@@ -332,21 +318,19 @@ class AsyncClient(client.Client):
         elif pkt.packet_type == packet.NOOP:
             pass
         else:
-            self.logger.error('Received unexpected packet of type %s',
-                              pkt.packet_type)
+            self.logger.error('Received unexpected packet of type %s', pkt.
+                packet_type)
 
     async def _send_packet(self, pkt):
         """Queue a packet to be sent to the server."""
         if self.state != 'connected':
             return
         await self.queue.put(pkt)
-        self.logger.info(
-            'Sending packet %s data %s',
-            packet.packet_names[pkt.packet_type],
-            pkt.data if not isinstance(pkt.data, bytes) else '<binary>')
+        self.logger.info('Sending packet %s data %s', packet.packet_names[
+            pkt.packet_type], pkt.data if not isinstance(pkt.data, bytes) else
+            '<binary>')
 
-    async def _send_request(
-            self, method, url, headers=None, body=None):  # pragma: no cover
+    async def _send_request(self, method, url, headers=None, body=None):
         if self.http is None or self.http.closed:
             self.http = aiohttp.ClientSession()
         method = getattr(self.http, method.lower())
@@ -363,33 +347,28 @@ class AsyncClient(client.Client):
             if asyncio.iscoroutinefunction(self.handlers[event]) is True:
                 if run_async:
                     return self.start_background_task(self.handlers[event],
-                                                      *args)
+                        *args)
                 else:
                     try:
                         ret = await self.handlers[event](*args)
-                    except asyncio.CancelledError:  # pragma: no cover
+                    except asyncio.CancelledError:
                         pass
                     except:
                         self.logger.exception(event + ' async handler error')
                         if event == 'connect':
-                            # if connect handler raised error we reject the
-                            # connection
                             return False
-            else:
-                if run_async:
-                    async def async_handler():
-                        return self.handlers[event](*args)
+            elif run_async:
 
-                    return self.start_background_task(async_handler)
-                else:
-                    try:
-                        ret = self.handlers[event](*args)
-                    except:
-                        self.logger.exception(event + ' handler error')
-                        if event == 'connect':
-                            # if connect handler raised error we reject the
-                            # connection
-                            return False
+                async def async_handler():
+                    return self.handlers[event](*args)
+                return self.start_background_task(async_handler)
+            else:
+                try:
+                    ret = self.handlers[event](*args)
+                except:
+                    self.logger.exception(event + ' handler error')
+                    if event == 'connect':
+                        return False
         return ret
 
     async def _ping_loop(self):
@@ -409,40 +388,37 @@ class AsyncClient(client.Client):
             self.pong_received = False
             await self._send_packet(packet.Packet(packet.PING))
             try:
-                await asyncio.wait_for(self.ping_loop_event.wait(),
-                                       self.ping_interval)
-            except (asyncio.TimeoutError,
-                    asyncio.CancelledError):  # pragma: no cover
+                await asyncio.wait_for(self.ping_loop_event.wait(), self.
+                    ping_interval)
+            except (asyncio.TimeoutError, asyncio.CancelledError):
                 pass
         self.logger.info('Exiting ping task')
 
     async def _read_loop_polling(self):
         """Read packets by polling the Engine.IO server."""
         while self.state == 'connected':
-            self.logger.info(
-                'Sending polling GET request to ' + self.base_url)
-            r = await self._send_request(
-                'GET', self.base_url + self._get_url_timestamp())
+            self.logger.info('Sending polling GET request to ' + self.base_url)
+            r = await self._send_request('GET', self.base_url + self.
+                _get_url_timestamp())
             if r is None:
                 self.logger.warning(
                     'Connection refused by the server, aborting')
                 await self.queue.put(None)
                 break
             if r.status != 200:
-                self.logger.warning('Unexpected status code %s in server '
-                                    'response, aborting', r.status)
+                self.logger.warning(
+                    'Unexpected status code %s in server response, aborting',
+                    r.status)
                 await self.queue.put(None)
                 break
             try:
                 p = payload.Payload(encoded_payload=await r.read())
             except ValueError:
-                self.logger.warning(
-                    'Unexpected packet from server, aborting')
+                self.logger.warning('Unexpected packet from server, aborting')
                 await self.queue.put(None)
                 break
             for pkt in p.packets:
                 await self._receive_packet(pkt)
-
         self.logger.info('Waiting for write loop task to end')
         await self.write_loop_task
         self.logger.info('Waiting for ping loop task to end')
@@ -452,7 +428,7 @@ class AsyncClient(client.Client):
             await self._trigger_event('disconnect', run_async=False)
             try:
                 client.connected_clients.remove(self)
-            except ValueError:  # pragma: no cover
+            except ValueError:
                 pass
             self._reset()
         self.logger.info('Exiting read loop task')
@@ -469,15 +445,13 @@ class AsyncClient(client.Client):
                 await self.queue.put(None)
                 break
             except Exception as e:
-                self.logger.info(
-                    'Unexpected error "%s", aborting', str(e))
+                self.logger.info('Unexpected error "%s", aborting', str(e))
                 await self.queue.put(None)
                 break
-            if isinstance(p, six.text_type):  # pragma: no cover
+            if isinstance(p, six.text_type):
                 p = p.encode('utf-8')
             pkt = packet.Packet(encoded_packet=p)
             await self._receive_packet(pkt)
-
         self.logger.info('Waiting for write loop task to end')
         await self.write_loop_task
         self.logger.info('Waiting for ping loop task to end')
@@ -487,7 +461,7 @@ class AsyncClient(client.Client):
             await self._trigger_event('disconnect', run_async=False)
             try:
                 client.connected_clients.remove(self)
-            except ValueError:  # pragma: no cover
+            except ValueError:
                 pass
             self._reset()
         self.logger.info('Exiting read loop task')
@@ -497,15 +471,12 @@ class AsyncClient(client.Client):
         pushed to the send queue.
         """
         while self.state == 'connected':
-            # to simplify the timeout handling, use the maximum of the
-            # ping interval and ping timeout as timeout, with an extra 5
-            # seconds grace period
             timeout = max(self.ping_interval, self.ping_timeout) + 5
             packets = None
             try:
                 packets = [await asyncio.wait_for(self.queue.get(), timeout)]
-            except (self.queue.Empty, asyncio.TimeoutError,
-                    asyncio.CancelledError):
+            except (self.queue.Empty, asyncio.TimeoutError, asyncio.
+                CancelledError):
                 self.logger.error('packet queue is empty, aborting')
                 self._reset()
                 break
@@ -523,13 +494,12 @@ class AsyncClient(client.Client):
                         self.queue.task_done()
                         break
             if not packets:
-                # empty packet list returned -> connection closed
                 break
             if self.current_transport == 'polling':
                 p = payload.Payload(packets=packets)
-                r = await self._send_request(
-                    'POST', self.base_url, body=p.encode(),
-                    headers={'Content-Type': 'application/octet-stream'})
+                r = await self._send_request('POST', self.base_url, body=p.
+                    encode(), headers={'Content-Type':
+                    'application/octet-stream'})
                 for pkt in packets:
                     self.queue.task_done()
                 if r is None:
@@ -537,19 +507,19 @@ class AsyncClient(client.Client):
                         'Connection refused by the server, aborting')
                     break
                 if r.status != 200:
-                    self.logger.warning('Unexpected status code %s in server '
-                                        'response, aborting', r.status)
+                    self.logger.warning(
+                        'Unexpected status code %s in server response, aborting'
+                        , r.status)
                     self._reset()
                     break
             else:
-                # websocket
                 try:
                     for pkt in packets:
                         await self.ws.send(pkt.encode(always_bytes=False))
                         self.queue.task_done()
                 except websockets.exceptions.ConnectionClosed:
                     self.logger.info(
-                        'Write loop: WebSocket connection was closed, '
-                        'aborting')
+                        'Write loop: WebSocket connection was closed, aborting'
+                        )
                     break
         self.logger.info('Exiting write loop task')

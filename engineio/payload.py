@@ -3,7 +3,7 @@ import six
 from . import packet
 
 
-class Payload(object):
+class Payload():
     """Engine.IO payload."""
     def __init__(self, packets=None, encoded_payload=None):
         self.packets = packets or []

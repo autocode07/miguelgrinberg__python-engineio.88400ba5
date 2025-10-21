@@ -50,7 +50,8 @@ class WSGIApp(object):
                     self.socket = socket
 
                 def get_socket(self):
-                    return self.socket
+                    """TODO: Implement this function"""
+                    pass
 
             environ['eventlet.input'] = Input(environ['gunicorn.socket'])
         path = environ['PATH_INFO']

@@ -21,8 +21,8 @@ async def send_hello():
 
 @eio.on('connect')
 def on_connect():
-    print('connected to server')
-    eio.start_background_task(send_hello)
+    """TODO: Implement this function"""
+    pass
 
 
 @eio.on('message')
